@@ -13,7 +13,8 @@ type Effort = "low" | "medium" | "high" | "xhigh";
 type Variants = Partial<Record<Effort, string>>;
 
 /** Catalog rates in USD per million tokens. Flash / Argon / Carbon / Pro entries
- * match models.dev's Google / Vertex entries (retrieved 2026-11-11); Hydrogen
+ * match models.dev's Google / Vertex entries (retrieved 2026-11-11); Neon matches
+ * models.dev's `google/gemini-4-neon` entry (retrieved 2026-11-26); Hydrogen
  * matches Google's published paid-tier pricing from its 2026-11-12 launch (not
  * yet in models.dev). Antigravity bills through a subscription, so these produce
  * a reference estimate rather than a billed amount — the same estimate OpenCode
@@ -23,6 +24,7 @@ const FLASH_RATES: Model<typeof API_ID>["cost"] = { input: 0.75, output: 3.75, c
 const ARGON_RATES: Model<typeof API_ID>["cost"] = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 };
 const CARBON_RATES: Model<typeof API_ID>["cost"] = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 };
 const HYDROGEN_RATES: Model<typeof API_ID>["cost"] = { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 };
+const NEON_RATES: Model<typeof API_ID>["cost"] = { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 };
 const PRO_RATES = {
 	input: 2,
 	output: 12,
@@ -37,6 +39,7 @@ export function costRatesFor(modelId: string): Model<typeof API_ID>["cost"] {
 	const base = splitEffortSuffix(modelId)?.base ?? modelId;
 	if (/^gemini-3\.[678]-flash$/u.test(base)) return FLASH_RATES;
 	if (/^gemini-4-hydrogen$/u.test(base)) return HYDROGEN_RATES;
+	if (/^gemini-4-neon$/u.test(base)) return NEON_RATES;
 	if (/^gemini-4-argon$/u.test(base)) return ARGON_RATES;
 	if (/^gemini-4-carbon$/u.test(base)) return CARBON_RATES;
 	if (/^(gemini-3\.1-pro|gemini-pro-agent)$/u.test(base)) return PRO_RATES;

@@ -29,6 +29,15 @@ describe("costRatesFor", () => {
 		expect(costRatesFor("gemini-4-hydrogen-low")).toEqual(expected);
 	});
 
+	it("rates Neon at the models.dev catalog prices, including effort-qualified ids", () => {
+		const expected = { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 };
+		expect(costRatesFor("gemini-4-neon")).toEqual(expected);
+		expect(costRatesFor("gemini-4-neon-low")).toEqual(expected);
+		expect(costRatesFor("gemini-4-neon-medium")).toEqual(expected);
+		expect(costRatesFor("gemini-4-neon-high")).toEqual(expected);
+		expect(costRatesFor("gemini-4-neon-xhigh")).toEqual(expected);
+	});
+
 	it("rates Carbon at the models.dev catalog prices", () => {
 		expect(costRatesFor("gemini-4-carbon")).toEqual({ input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 });
 	});
