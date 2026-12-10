@@ -12,7 +12,7 @@ const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as const;
 type Effort = "low" | "medium" | "high" | "xhigh";
 type Variants = Partial<Record<Effort, string>>;
 
-/** Catalog rates in USD per million tokens. Flash / Argon / Carbon / Pro entries
+/** Catalog rates in USD per million tokens. Flash / Carbon / Pro entries
  * match models.dev's Google / Vertex entries (retrieved 2026-11-11); Neon matches
  * models.dev's `google/gemini-4-neon` entry (retrieved 2026-11-26); Hydrogen
  * matches Google's published paid-tier pricing from its 2026-11-12 launch (not
@@ -21,7 +21,6 @@ type Variants = Partial<Record<Effort, string>>;
  * shows for the same models. Unknown model families keep zero rates instead of
  * guessing. */
 const FLASH_RATES: Model<typeof API_ID>["cost"] = { input: 0.75, output: 3.75, cacheRead: 0.075, cacheWrite: 0 };
-const ARGON_RATES: Model<typeof API_ID>["cost"] = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 };
 const CARBON_RATES: Model<typeof API_ID>["cost"] = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 };
 const HYDROGEN_RATES: Model<typeof API_ID>["cost"] = { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 };
 const NEON_RATES: Model<typeof API_ID>["cost"] = { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 };
@@ -40,7 +39,6 @@ export function costRatesFor(modelId: string): Model<typeof API_ID>["cost"] {
 	if (/^gemini-3\.[678]-flash$/u.test(base)) return FLASH_RATES;
 	if (/^gemini-4-hydrogen$/u.test(base)) return HYDROGEN_RATES;
 	if (/^gemini-4-neon$/u.test(base)) return NEON_RATES;
-	if (/^gemini-4-argon$/u.test(base)) return ARGON_RATES;
 	if (/^gemini-4-carbon$/u.test(base)) return CARBON_RATES;
 	if (/^(gemini-3\.1-pro|gemini-pro-agent)$/u.test(base)) return PRO_RATES;
 	return ZERO_COST;
@@ -58,11 +56,6 @@ export const FALLBACK_MODELS: readonly Model<typeof API_ID>[] = [
 		medium: "gemini-4-hydrogen-medium",
 		high: "gemini-4-hydrogen-high",
 		xhigh: "gemini-4-hydrogen-xhigh",
-	}),
-	reasoningModel("gemini-4-argon", "Gemini 4 Argon", {
-		low: "gemini-4-argon-low",
-		medium: "gemini-4-argon-medium",
-		high: "gemini-4-argon-high",
 	}),
 	reasoningModel("gemini-4-neon", "Gemini 4 Neon", {
 		low: "gemini-4-neon-low",
@@ -131,7 +124,7 @@ export function projectModels(models: readonly AcpModelInfo[]): Model<typeof API
 		}
 		emittedIds.add(id);
 		// A single advertised effort is still a reasoning model (for example
-		// Argon Medium during a rollout). Preserve its exact public/ACP ID and
+		// a lone Medium tier during a rollout). Preserve its exact public/ACP ID and
 		// expose only that tier, rather than claiming thinking is unsupported or
 		// guessing additional variants which may not exist for this account.
 		projected.push(id.startsWith("gemini-") && parsed

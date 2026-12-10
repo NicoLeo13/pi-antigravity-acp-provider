@@ -10,8 +10,8 @@ describe("costRatesFor", () => {
 		expect(costRatesFor("gemini-3.7-flash-low")).toEqual(costRatesFor("gemini-3.6-flash"));
 	});
 
-	it("rates Argon at its catalog prices", () => {
-		expect(costRatesFor("gemini-4-argon")).toEqual({ input: 2, output: 10, cacheRead: 0.1, cacheWrite: 0 });
+	it("rates retired Argon ids at zero like any unknown family", () => {
+		expect(costRatesFor("gemini-4-argon")).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 		expect(costRatesFor("gemini-4-argon-medium")).toEqual(costRatesFor("gemini-4-argon"));
 	});
 
@@ -48,9 +48,9 @@ describe("costRatesFor", () => {
 
 	it("applies catalog rates to projected fallback models", () => {
 		const flash = FALLBACK_MODELS.find((model) => model.id === "gemini-3.8-flash");
-		const argon = FALLBACK_MODELS.find((model) => model.id === "gemini-4-argon");
+		const carbon = FALLBACK_MODELS.find((model) => model.id === "gemini-4-carbon");
 		expect(flash?.cost.input).toBe(0.75);
-		expect(argon?.cost.output).toBe(10);
+		expect(carbon?.cost.output).toBe(10);
 	});
 });
 
@@ -115,11 +115,11 @@ describe("xhigh tier handling", () => {
 
 	it("resolves xhigh to the xhigh id when present and clamps to high otherwise", () => {
 		const hydrogen = FALLBACK_MODELS.find((model) => model.id === "gemini-4-hydrogen")!;
-		const argon = FALLBACK_MODELS.find((model) => model.id === "gemini-4-argon")!;
+		const carbon = FALLBACK_MODELS.find((model) => model.id === "gemini-4-carbon")!;
 		expect(resolveAcpModelId(hydrogen, "xhigh")).toBe("gemini-4-hydrogen-xhigh");
-		expect(resolveAcpModelId(argon, "xhigh")).toBe("gemini-4-argon-high");
-		expect(resolveAcpModelId(argon, "high")).toBe("gemini-4-argon-high");
-		expect(resolveAcpModelId(argon, "medium")).toBe("gemini-4-argon-medium");
+		expect(resolveAcpModelId(carbon, "xhigh")).toBe("gemini-4-carbon-high");
+		expect(resolveAcpModelId(carbon, "high")).toBe("gemini-4-carbon-high");
+		expect(resolveAcpModelId(carbon, "medium")).toBe("gemini-4-carbon-medium");
 	});
 
 	it("keeps splitEffortSuffix consistent with the new tier", () => {

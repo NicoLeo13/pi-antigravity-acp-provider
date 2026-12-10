@@ -26,10 +26,6 @@ describe("parseUsageQuota", () => {
 						{ window: "5h", remainingFraction: 1, resetTime: "2026-01-08T06:45:00.000Z" },
 					],
 				},
-				{
-					displayName: "Gemini 4 Argon",
-					buckets: [{ window: "weekly", remainingFraction: 0.4, resetTime: "2026-01-13T12:00:00.000Z" }],
-				},
 			],
 		});
 	});

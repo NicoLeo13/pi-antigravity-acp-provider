@@ -10,6 +10,3 @@
   *(Models within this group: Claude Opus, Claude Sonnet, GPT-OSS)*
   - **Weekly Limit Remaining:** 60% remaining (resets Jan 14, 2026, 09:15 UTC)
   - **Five Hour Limit Remaining:** 100% remaining (resets Jan 08, 2026, 06:45 UTC)
-- **Gemini 4 Argon**
-  *(For paid Pro plans, Argon quota is separate. Higher Argon quota (included as part of the larger Gemini quota bucket) is available on Ultra plans.)*
-  - **Gemini 4 Argon Weekly Limit:** 40% remaining (resets Jan 13, 2026, 12:00 UTC)

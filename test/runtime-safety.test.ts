@@ -850,7 +850,7 @@ describe("live quota", () => {
 	it("reads quota with a raw /usage prompt on its own short-lived connection", async () => {
 		const { runtime, connections, entries } = setup();
 		const quota = await runtime.quota(undefined);
-		expect(quota.groups.map((group) => group.displayName)).toEqual(["Gemini Models", "Claude and GPT models", "Gemini 4 Argon"]);
+		expect(quota.groups.map((group) => group.displayName)).toEqual(["Gemini Models", "Claude and GPT models"]);
 		expect(entries().filter((entry) => entry.method === "session/prompt").map((entry) => entry.prompt))
 			.toEqual([[{ type: "text", text: "/usage" }]]);
 		await connections[0]!.process.exited;
@@ -914,7 +914,7 @@ describe("live quota", () => {
 		const shared = runtime.quota(undefined);
 		controller.abort();
 		await expect(aborted).rejects.toThrow("aborted");
-		expect((await shared).groups).toHaveLength(3);
+		expect((await shared).groups).toHaveLength(2);
 		expect(connections).toHaveLength(1);
 	});
 
@@ -993,7 +993,7 @@ describe("throwaway conversations", () => {
 	it("removes the conversation a quota read creates and nothing else", async () => {
 		const { root, runtime, connections } = setup();
 		const store = conversationsIn(root);
-		expect((await runtime.quota(undefined)).groups).toHaveLength(3);
+		expect((await runtime.quota(undefined)).groups).toHaveLength(2);
 		await connections[0]!.process.exited;
 		expect(store.files()).toEqual(userFiles);
 		expect(store.token()).toBe(true);

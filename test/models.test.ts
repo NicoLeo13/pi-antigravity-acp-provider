@@ -4,9 +4,9 @@ import { FALLBACK_MODELS, projectModels, resolveAcpModelId, restoreModels, split
 import { createAntigravityProvider } from "../src/provider.js";
 
 describe("projectModels", () => {
-	it("keeps Flash as the conservative offline default while allowing explicit Argon selection", () => {
+	it("keeps Flash as the conservative offline default and no longer offers Argon", () => {
 		expect(FALLBACK_MODELS[0]?.id).toBe("gemini-3.8-flash");
-		expect(FALLBACK_MODELS.some((model) => model.id === "gemini-4-argon")).toBe(true);
+		expect(FALLBACK_MODELS.some((model) => model.id === "gemini-4-argon")).toBe(false);
 	});
 
 	it("lists Carbon offline with the tiers the official ACP server advertises", () => {
