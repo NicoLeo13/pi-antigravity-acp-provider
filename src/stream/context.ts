@@ -43,12 +43,19 @@ function neutralizeLeadingSlash(blocks: ContentBlock[]): void {
 }
 
 /** Instructions are never silently truncated or counted as consumed by a tool continuation. */
-export function currentSystemInstructions(context: Context): string {
+/** Remove Pi's `<available_skills>` listing: the ACP server cannot invoke
+ * Pi skills, and the listing would otherwise be counted in the server-side
+ * context of every inference in the session. */
+export function stripAvailableSkillsBlock(prompt: string): string {
+	return prompt.replace(/\n*<available_skills>[\s\S]*?<\/available_skills>/u, "");
+}
+
+export function currentSystemInstructions(context: Context, stripSkillsListing = true): string {
 	const prompt = getCurrentSystemPrompt(context.messages) || context.systemPrompt || "";
 	if (Buffer.byteLength(prompt, "utf8") > MAX_INSTRUCTION_BYTES) {
 		throw new AntigravityAcpError("invalid_input", `Pi system instructions exceed ${MAX_INSTRUCTION_BYTES} bytes; reduce them rather than truncating instructions`);
 	}
-	return prompt;
+	return stripSkillsListing ? stripAvailableSkillsBlock(prompt) : prompt;
 }
 
 export interface PromptParts {
@@ -68,6 +75,7 @@ export function buildPromptParts(
 	context: Context,
 	fresh: boolean,
 	unseenStart?: number,
+	options?: { stripSkillsListing?: boolean },
 ): PromptParts {
 	const latestIndex = findLatestUserIndex(context.messages);
 	if (latestIndex < 0) throw new AntigravityAcpError("invalid_input", "No user message to send to Antigravity ACP");
@@ -88,7 +96,7 @@ export function buildPromptParts(
 	const prompt: ContentBlock[] = [];
 	if (fresh) {
 		const sections: string[] = [];
-		const instructions = currentSystemInstructions(context);
+		const instructions = currentSystemInstructions(context, options?.stripSkillsListing ?? true);
 		if (instructions) sections.push(`# Pi session instructions\n\n${instructions}`);
 		const history = boundedSection(HISTORY_HEADING, historyEntries(context.messages, 0, historyEnd, latestIndex, pinStart));
 		if (history) sections.push(history);

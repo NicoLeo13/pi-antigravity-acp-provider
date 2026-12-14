@@ -13,6 +13,10 @@ export interface AntigravityAcpConfig {
 	toolActivity: ToolActivityMode;
 	toolBridge: ToolBridgeMode;
 	nativeWorkflows: boolean;
+	/** Strip Pi's `<available_skills>` listing from instructions forwarded to
+	 * the ACP server: the server cannot invoke Pi skills, and the listing
+	 * would otherwise be re-billed on every inference of the session. */
+	stripSkillsListing: boolean;
 }
 
 export function resolvePiAgentDir(): string {
@@ -61,6 +65,7 @@ export function loadConfig(file = resolveConfigPath()): AntigravityAcpConfig {
 			toolActivity?: unknown;
 			toolBridge?: unknown;
 			nativeWorkflows?: unknown;
+			stripSkillsListing?: unknown;
 		};
 		return {
 			permissions: isPermissionMode(parsed.permissions) ? parsed.permissions : "yolo",
@@ -68,11 +73,12 @@ export function loadConfig(file = resolveConfigPath()): AntigravityAcpConfig {
 			toolActivity: isToolActivityMode(parsed.toolActivity) ? parsed.toolActivity : "compact",
 			toolBridge: isToolBridgeMode(parsed.toolBridge) ? parsed.toolBridge : "ecosystem",
 			nativeWorkflows: parsed.nativeWorkflows === true,
+			stripSkillsListing: parsed.stripSkillsListing !== false,
 		};
 	} catch {
 		// Missing or malformed configuration uses the documented defaults.
 	}
-	return { permissions: "yolo", runtimeUpdates: "automatic", toolActivity: "compact", toolBridge: "ecosystem", nativeWorkflows: false };
+	return { permissions: "yolo", runtimeUpdates: "automatic", toolActivity: "compact", toolBridge: "ecosystem", nativeWorkflows: false, stripSkillsListing: true };
 }
 
 export function savePermissionMode(mode: PermissionMode, file = resolveConfigPath()): void {

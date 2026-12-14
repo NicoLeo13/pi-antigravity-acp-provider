@@ -226,4 +226,15 @@ describe("slash command neutralization", () => {
 		const context: Context = { messages: [{ role: "user", content: "/logout", timestamp: 1 }] };
 		expect(buildPromptParts(context, false, 0).prompt).toEqual([{ type: "text", text: `${ZWSP}/logout` }]);
 	});
+
+	it("strips the available_skills listing from forwarded instructions by default", () => {
+		const context = toolContext("ok");
+		context.messages.unshift({ role: "system", content: "BEFORE<available_skills>\n  <skill><name>x</name></skill>\n</available_skills>AFTER", timestamp: 0 } as never);
+		const stripped = resourceText(buildPromptParts(context, true).prompt[0]);
+		expect(stripped).toContain("BEFORE");
+		expect(stripped).toContain("AFTER");
+		expect(stripped).not.toContain("<available_skills>");
+		const kept = resourceText(buildPromptParts(context, true, undefined, { stripSkillsListing: false }).prompt[0]);
+		expect(kept).toContain("<available_skills>");
+	});
 });

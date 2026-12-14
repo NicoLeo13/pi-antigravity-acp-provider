@@ -137,6 +137,7 @@ export interface AntigravityRuntimeOptions {
 	idleMs?: number;
 	toolActivityMode?: ToolActivityMode;
 	toolBridgeMode?: ToolBridgeMode;
+	stripSkillsListing?: boolean;
 }
 
 export interface RuntimeSnapshot {
@@ -194,6 +195,7 @@ export class AntigravityRuntime {
 	private permissionMode: PermissionMode;
 	private toolActivityMode: ToolActivityMode;
 	private toolBridgeMode: ToolBridgeMode;
+	private stripSkillsListing: boolean;
 	private quotaCache: { credentialId: string; snapshot: AntigravityQuotaSnapshot } | undefined;
 	private quotaInFlight: { epoch: number; credentialId: string; snapshot: Promise<AntigravityQuotaSnapshot> } | undefined;
 
@@ -208,6 +210,7 @@ export class AntigravityRuntime {
 		this.permissionMode = permissionMode;
 		this.toolActivityMode = options?.toolActivityMode ?? "compact";
 		this.toolBridgeMode = options?.toolBridgeMode ?? "ecosystem";
+		this.stripSkillsListing = options?.stripSkillsListing ?? true;
 		this.sessionStore = sessionStore ?? (this.ensureAgent ? new AcpSessionStore() : undefined);
 		this.maxBindings = positiveInt(options?.maxBindings ?? process.env.PI_ANTIGRAVITY_MAX_BINDINGS, DEFAULT_MAX_BINDINGS, 1);
 		this.idleMs = positiveInt(options?.idleMs ?? process.env.PI_ANTIGRAVITY_BINDING_IDLE_MS, DEFAULT_BINDING_IDLE_MS, 1);
@@ -224,7 +227,7 @@ export class AntigravityRuntime {
 				systemPrompt: getCurrentSystemPrompt(transcript.messages),
 				tools: getCurrentTools(transcript.messages),
 			};
-			currentSystemInstructions(resolvedContext);
+			currentSystemInstructions(resolvedContext, this.stripSkillsListing);
 			if (options.signal?.aborted) throw abortError();
 			writer.start();
 			void this.runQueued(model, resolvedContext, options, writer)
@@ -488,6 +491,10 @@ export class AntigravityRuntime {
 		this.toolBridgeMode = mode;
 	}
 
+	setStripSkillsListing(enabled: boolean): void {
+		this.stripSkillsListing = enabled;
+	}
+
 	getPermission(requestId: string): PermissionView | undefined {
 		for (const binding of this.resolvedBindings) {
 			if (binding.permission?.id === requestId) return permissionView(binding.permission);
@@ -723,7 +730,7 @@ export class AntigravityRuntime {
 					unseenStart += 1;
 				}
 				const parts = adaptPromptToCapabilities(
-					buildPromptParts(context, fresh, unseenStart),
+					buildPromptParts(context, fresh, unseenStart, { stripSkillsListing: this.stripSkillsListing }),
 					binding.initialize,
 				);
 				await this.modeChanges;
@@ -736,7 +743,7 @@ export class AntigravityRuntime {
 					await this.dropBinding(key, binding, false);
 					throw new AntigravityAcpError("process_exit", "Antigravity ACP connection closed before prompting");
 				}
-				binding.instructionsFingerprint = instructionFingerprint(context);
+				binding.instructionsFingerprint = instructionFingerprint(context, this.stripSkillsListing);
 				binding.needsReconstruction = false;
 				binding.pendingContextCount = context.messages.length;
 				binding.pendingContextFingerprint = messagesFingerprint(context.messages);
@@ -1243,7 +1250,7 @@ export class AntigravityRuntime {
 	}
 
 	private noteContinuationInstructions(binding: Binding, context: Context): void {
-		if (binding.instructionsFingerprint !== instructionFingerprint(context)) {
+		if (binding.instructionsFingerprint !== instructionFingerprint(context, this.stripSkillsListing)) {
 			// ACP has no system-update RPC. Finish this immutable prompt, then rebuild;
 			// do not persist a fingerprint claiming the new instructions reached ACP.
 			binding.needsReconstruction = true;
@@ -1461,8 +1468,8 @@ function cancelPermission(binding: Binding): void {
 	binding.permission = undefined;
 }
 
-function instructionFingerprint(context: Context): string {
-	return createHash("sha256").update(currentSystemInstructions(context)).digest("hex");
+function instructionFingerprint(context: Context, stripSkillsListing = true): string {
+	return createHash("sha256").update(currentSystemInstructions(context, stripSkillsListing)).digest("hex");
 }
 
 function abortTurn(binding: Binding): void {
