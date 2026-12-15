@@ -50,12 +50,20 @@ export function stripAvailableSkillsBlock(prompt: string): string {
 	return prompt.replace(/\n*<available_skills>[\s\S]*?<\/available_skills>/u, "");
 }
 
+/** Batching guidance the ACP runtime no longer ships in its server-side
+ * prompt (verified absent from the 1.5.2 runtime; still present in the
+ * interactive agy CLI prompt). Without it the model tends to one tool
+ * call per turn, and every extra turn re-counts the full session context. */
+export const BATCHING_GUIDANCE =
+	"Work in batches per turn: issue every independent search, read, edit, or write you need next in the same turn; read whole files when they fit your tool limits (otherwise substantial ranges, plus the top of the file if you may edit it); chain dependent shell steps with && and run independent checks together so execution and verification happen in a single command where possible. Never make one tool call per turn when independent calls are available, never repeat a search or re-read unchanged content, and fix all reported errors before re-running. Efficiency never means skipping checks: do not re-run passing tests or diffs without new edits.";
+
 export function currentSystemInstructions(context: Context, stripSkillsListing = true): string {
 	const prompt = getCurrentSystemPrompt(context.messages) || context.systemPrompt || "";
 	if (Buffer.byteLength(prompt, "utf8") > MAX_INSTRUCTION_BYTES) {
 		throw new AntigravityAcpError("invalid_input", `Pi system instructions exceed ${MAX_INSTRUCTION_BYTES} bytes; reduce them rather than truncating instructions`);
 	}
-	return stripSkillsListing ? stripAvailableSkillsBlock(prompt) : prompt;
+	const stripped = stripSkillsListing ? stripAvailableSkillsBlock(prompt) : prompt;
+	return stripped.trim() ? `${stripped}\n\n${BATCHING_GUIDANCE}` : BATCHING_GUIDANCE;
 }
 
 export interface PromptParts {
@@ -97,8 +105,12 @@ export function buildPromptParts(
 	if (fresh) {
 		const sections: string[] = [];
 		const instructions = currentSystemInstructions(context, options?.stripSkillsListing ?? true);
-		if (instructions) sections.push(`# Pi session instructions\n\n${instructions}`);
-		const history = boundedSection(HISTORY_HEADING, historyEntries(context.messages, 0, historyEnd, latestIndex, pinStart));
+		const instructionsSection = instructions ? `# Pi session instructions\n\n${instructions}` : "";
+		if (instructionsSection) sections.push(instructionsSection);
+		const historyBudget = MAX_RECONSTRUCTION_CHARS - (instructionsSection ? instructionsSection.length + "\n\n---\n\n".length : 0);
+		const history = historyBudget > 0
+			? boundedSection(HISTORY_HEADING, historyEntries(context.messages, 0, historyEnd, latestIndex, pinStart), historyBudget)
+			: "";
 		if (history) sections.push(history);
 		if (sections.length) prompt.push(contextResource("context", sections.join("\n\n---\n\n")));
 	} else if (unseenStart !== undefined && unseenStart < historyEnd) {
@@ -145,16 +157,16 @@ function contextResource(kind: string, text: string): ContentBlock {
  * history is charged here; trusted instructions keep their independent byte
  * limit and transcript-delta semantics. Drop old entries first, retain active
  * labels, and allocate result bodies before filling the remaining older data. */
-function boundedSection(heading: string, entries: HistoryEntry[]): string {
+function boundedSection(heading: string, entries: HistoryEntry[], budget = MAX_RECONSTRUCTION_CHARS): string {
 	if (entries.length === 0) return "";
 	const full = [heading, ...entries.map((entry) => renderEntry(entry))].join(ENTRY_SEPARATOR);
-	if (full.length <= MAX_RECONSTRUCTION_CHARS) return full;
+	if (full.length <= budget) return full;
 	const prefix = `${heading}${ENTRY_SEPARATOR}[truncated older context]`;
 	const firstPinned = entries.findIndex((entry) => entry.pinned);
 	const pinnedStart = firstPinned < 0 ? entries.length : firstPinned;
 	const pinned = entries.slice(pinnedStart);
 	const rendered = pinned.map(minimalEntry);
-	let remaining = MAX_RECONSTRUCTION_CHARS - prefix.length -
+	let remaining = budget - prefix.length -
 		rendered.reduce((total, text) => total + ENTRY_SEPARATOR.length + text.length, 0);
 	if (remaining < 0) {
 		throw new AntigravityAcpError("invalid_input", "The latest Pi tool turn does not fit in the Antigravity ACP context budget");

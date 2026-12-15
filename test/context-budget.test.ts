@@ -175,9 +175,9 @@ describe("slash command neutralization", () => {
 		prompt.flatMap((block) => block.type === "text" ? [block.text] : []);
 
 	it("keeps a user's leading slash command as text agy will not run", () => {
-		const [text] = texts(buildPromptParts({ messages: [{ role: "user", content: "/logout now", timestamp: 1 }] }, true).prompt);
-		expect(text).not.toMatch(/^\s*\//u);
-		expect(text).toContain("/logout now");
+		const joined = texts(buildPromptParts({ messages: [{ role: "user", content: "/logout now", timestamp: 1 }] }, true).prompt).join("");
+		expect(joined).not.toMatch(/^\s*\//u);
+		expect(joined).toContain("/logout now");
 	});
 
 	it.each([
@@ -236,5 +236,12 @@ describe("slash command neutralization", () => {
 		expect(stripped).not.toContain("<available_skills>");
 		const kept = resourceText(buildPromptParts(context, true, undefined, { stripSkillsListing: false }).prompt[0]);
 		expect(kept).toContain("<available_skills>");
+	});
+
+	it("appends batching guidance to forwarded instructions", () => {
+		const context = toolContext("ok");
+		const text = resourceText(buildPromptParts(context, true).prompt[0]);
+		expect(text).toContain("Work in batches per turn");
+		expect(text).toContain("Never make one tool call per turn");
 	});
 });
