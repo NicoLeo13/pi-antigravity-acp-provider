@@ -24,6 +24,31 @@ describe("projectModels", () => {
 		expect(carbon?.cost.input).toBe(2);
 	});
 
+	it("lists Helium offline with the four tiers the official ACP server advertises", () => {
+		const helium = FALLBACK_MODELS.find((model) => model.id === "gemini-helium");
+		expect(helium).toMatchObject({
+			name: "Gemini Helium",
+			reasoning: true,
+			thinkingLevelMap: {
+				low: "gemini-helium-low",
+				medium: "gemini-helium-medium",
+				high: "gemini-helium-high",
+				xhigh: "gemini-helium-xhigh",
+				max: null,
+			},
+		});
+		expect(helium?.cost.input).toBe(1.5);
+		expect(resolveAcpModelId(helium!, "xhigh")).toBe("gemini-helium-xhigh");
+	});
+
+	it("does not cross-route gemini-helium to Flash when given a stale Flash thinkingLevelMap", () => {
+		const flash = FALLBACK_MODELS.find((model) => model.id === "gemini-3.8-flash")!;
+		const helium = FALLBACK_MODELS.find((model) => model.id === "gemini-helium")!;
+		const staleHelium = { ...helium, thinkingLevelMap: flash.thinkingLevelMap! };
+		expect(resolveAcpModelId(staleHelium, "high")).toBe("gemini-helium");
+		expect(resolveAcpModelId(staleHelium, "low")).toBe("gemini-helium");
+	});
+
 	it.each(["low", "medium", "high"])("splits a known %s suffix without truncating the base", (effort) => {
 		expect(splitEffortSuffix(`gemini-hyphenated-base-${effort}`)).toEqual({ base: "gemini-hyphenated-base", effort });
 	});

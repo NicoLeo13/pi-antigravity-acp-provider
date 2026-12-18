@@ -29,6 +29,15 @@ describe("costRatesFor", () => {
 		expect(costRatesFor("gemini-4-hydrogen-low")).toEqual(expected);
 	});
 
+	it("rates Helium at Google's published launch pricing, including all effort tiers", () => {
+		const expected = { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 };
+		expect(costRatesFor("gemini-helium")).toEqual(expected);
+		expect(costRatesFor("gemini-helium-low")).toEqual(expected);
+		expect(costRatesFor("gemini-helium-medium")).toEqual(expected);
+		expect(costRatesFor("gemini-helium-high")).toEqual(expected);
+		expect(costRatesFor("gemini-helium-xhigh")).toEqual(expected);
+	});
+
 	it("rates Neon at the models.dev catalog prices, including effort-qualified ids", () => {
 		const expected = { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 };
 		expect(costRatesFor("gemini-4-neon")).toEqual(expected);
